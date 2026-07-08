@@ -1,0 +1,20 @@
+{
+  "name": "singbox",
+  "version": "1.0.0",
+  "description": "Local V2Ray to Clash Meta converter assistant",
+  "main": "index.html",
+  "scripts": {
+    "build": "esbuild app.mjs --bundle --format=iife --target=es2020 --outfile=app.bundle.js",
+    "test": "node --test"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "yaml": "^2.9.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.1"
+  }
+}

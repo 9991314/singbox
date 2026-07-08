@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>V2Ray 转 Clash 一键助手</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f3efe7;
+        --panel: #fffdfa;
+        --panel-strong: #fff8ef;
+        --text: #1f2937;
+        --muted: #667085;
+        --line: #d9d2c6;
+        --accent: #0f766e;
+        --accent-strong: #115e59;
+        --warm: #c2410c;
+        --error: #b42318;
+        --success-bg: #def7ec;
+        --idle-bg: #ece7df;
+        --error-bg: #fde8e8;
+        --shadow: 0 18px 42px rgba(98, 81, 49, 0.08);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(circle at top right, rgba(194, 65, 12, 0.12), transparent 24rem),
+          radial-gradient(circle at left center, rgba(15, 118, 110, 0.14), transparent 20rem),
+          var(--bg);
+      }
+
+      .app-shell {
+        min-height: 100vh;
+        padding: 28px;
+      }
+
+      .app-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 22px;
+      }
+
+      .app-title {
+        margin: 0;
+        font-size: 30px;
+        font-weight: 700;
+        line-height: 1.15;
+      }
+
+      .app-subtitle {
+        margin: 8px 0 0;
+        max-width: 56rem;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+
+      .status-pill {
+        flex-shrink: 0;
+        padding: 10px 14px;
+        border-radius: 999px;
+        background: var(--idle-bg);
+        color: var(--text);
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .status-pill[data-tone="success"] {
+        background: var(--success-bg);
+        color: var(--accent-strong);
+      }
+
+      .status-pill[data-tone="error"] {
+        background: var(--error-bg);
+        color: var(--error);
+      }
+
+      .workspace {
+        display: grid;
+        grid-template-columns: 1.15fr 1.15fr 0.9fr;
+        gap: 18px;
+        align-items: start;
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 18px 18px 0;
+      }
+
+      .panel-title {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 700;
+      }
+
+      .panel-note {
+        padding: 0 18px;
+        margin: 6px 0 0;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 14px 18px 0;
+      }
+
+      button,
+      input,
+      textarea {
+        font: inherit;
+      }
+
+      button {
+        border: 1px solid transparent;
+        border-radius: 8px;
+        padding: 10px 14px;
+        cursor: pointer;
+        transition: transform 120ms ease, background 120ms ease, border-color 120ms ease;
+      }
+
+      button:hover {
+        transform: translateY(-1px);
+      }
+
+      .button-primary {
+        background: var(--accent);
+        color: #fff;
+      }
+
+      .button-primary:hover {
+        background: var(--accent-strong);
+      }
+
+      .button-secondary {
+        background: var(--panel-strong);
+        border-color: var(--line);
+        color: var(--text);
+      }
+
+      .button-secondary:hover {
+        background: #fff5e7;
+      }
+
+      textarea {
+        width: 100%;
+        min-height: 63vh;
+        border: 0;
+        border-top: 1px solid var(--line);
+        padding: 18px;
+        resize: vertical;
+        background: transparent;
+        color: var(--text);
+        line-height: 1.6;
+      }
+
+      .output textarea {
+        background: #fffefb;
+      }
+
+      .settings-body {
+        display: grid;
+        gap: 16px;
+        padding: 18px;
+      }
+
+      .settings-grid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .field {
+        display: grid;
+        gap: 8px;
+      }
+
+      .field label,
+      .toggle {
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .field input,
+      .field textarea {
+        min-height: 44px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 12px;
+        background: #fffdfa;
+      }
+
+      .field textarea {
+        min-height: 160px;
+        border-top: 1px solid var(--line);
+        padding-top: 12px;
+      }
+
+      .toggle-list {
+        display: grid;
+        gap: 12px;
+      }
+
+      .toggle {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fffdfa;
+      }
+
+      .toggle input {
+        width: 18px;
+        height: 18px;
+        margin: 0;
+      }
+
+      .meta-block {
+        border-top: 1px solid var(--line);
+        padding-top: 16px;
+      }
+
+      .meta-title {
+        margin: 0 0 10px;
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .meta-list {
+        margin: 0;
+        padding-left: 18px;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+
+      .privacy {
+        padding: 0 18px 18px;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      @media (max-width: 1180px) {
+        .workspace {
+          grid-template-columns: 1fr;
+        }
+
+        textarea {
+          min-height: 26rem;
+        }
+      }
+
+      @media (max-width: 680px) {
+        .app-shell {
+          padding: 18px;
+        }
+
+        .app-header {
+          flex-direction: column;
+        }
+
+        .settings-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .toolbar {
+          gap: 8px;
+        }
+
+        button {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="app-header">
+        <div>
+          <h1 class="app-title">V2Ray 转 Clash 一键助手</h1>
+          <p class="app-subtitle">
+            直接粘贴节点分享链接、Base64 订阅内容、Clash YAML，或者 sing-box JSON。
+            工具会本地解析并生成 Clash Meta YAML，还会自动把节点名字整理得更顺眼一点。
+          </p>
+        </div>
+        <div class="status-pill" id="statusPill" data-tone="idle">等待输入</div>
+      </header>
+
+      <section class="workspace">
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">输入</h2>
+          </div>
+          <p class="panel-note">把原始订阅内容直接扔进来就行，支持混贴多条链接。</p>
+          <div class="toolbar">
+            <button class="button-primary" id="convertButton" type="button">一键转换</button>
+            <button class="button-secondary" id="exampleButton" type="button">载入示例</button>
+            <button class="button-secondary" id="importButton" type="button">导入文件</button>
+            <button class="button-secondary" id="clearButton" type="button">清空</button>
+          </div>
+          <textarea id="inputText" spellcheck="false" placeholder="示例:
+
+vmess://...
+vless://...
+trojan://...
+
+或者直接粘贴:
+- Base64 订阅
+- Clash YAML
+- sing-box JSON"></textarea>
+          <input class="hidden" id="fileInput" type="file" accept=".txt,.yaml,.yml,.json,.conf">
+        </section>
+
+        <section class="panel output">
+          <div class="panel-header">
+            <h2 class="panel-title">输出</h2>
+          </div>
+          <p class="panel-note">生成后的结果可以直接复制或下载成 YAML 文件。</p>
+          <div class="toolbar">
+            <button class="button-primary" id="copyButton" type="button">复制 YAML</button>
+            <button class="button-secondary" id="downloadButton" type="button">下载文件</button>
+          </div>
+          <textarea id="outputText" spellcheck="false" readonly placeholder="转换结果会出现在这里。"></textarea>
+        </section>
+
+        <aside class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">设置</h2>
+          </div>
+          <div class="settings-body">
+            <div class="settings-grid">
+              <div class="field">
+                <label for="mixedPort">mixed-port</label>
+                <input id="mixedPort" type="number" min="1" max="65535" value="7890">
+              </div>
+              <div class="field">
+                <label for="bindAddress">bind-address</label>
+                <input id="bindAddress" type="text" value="*">
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="groupName">默认分组名</label>
+              <input id="groupName" type="text" value="🚀 节点选择">
+            </div>
+
+            <div class="toggle-list">
+              <label class="toggle">
+                <input id="allowLan" type="checkbox" checked>
+                <span>允许局域网访问</span>
+              </label>
+              <label class="toggle">
+                <input id="renameNodes" type="checkbox" checked>
+                <span>自动美化节点名称</span>
+              </label>
+              <label class="toggle">
+                <input id="preserveStructure" type="checkbox" checked>
+                <span>如果输入本身有分组和规则，就尽量保留</span>
+              </label>
+            </div>
+
+            <div class="field">
+              <label for="rulesTemplate">默认规则模板</label>
+              <textarea id="rulesTemplate" spellcheck="false">PROCESS-NAME,nac_agent.exe,DIRECT
+PROCESS-NAME,GameViewer.exe,DIRECT
+PROCESS-NAME,GameViewerService.exe,DIRECT
+PROCESS-NAME,Ingress.exe,DIRECT
+MATCH,{{GROUP}}</textarea>
+            </div>
+
+            <div class="meta-block">
+              <h3 class="meta-title">状态</h3>
+              <ul class="meta-list" id="stats"></ul>
+            </div>
+
+            <div class="meta-block">
+              <h3 class="meta-title">提示</h3>
+              <ul class="meta-list" id="warnings"></ul>
+            </div>
+          </div>
+          <p class="privacy">本工具不联网，不上传节点内容，所有处理都在本地浏览器里完成。</p>
+        </aside>
+      </section>
+    </main>
+
+    <script src="./app.bundle.js"></script>
+  </body>
+</html>
